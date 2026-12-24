@@ -9,6 +9,8 @@ An offline-first Android app that tells you when your house plants need water. I
 - **AI** (`src/lib/ai.ts`, `src/lib/prompts.ts`): care suggestions, a health check from a photo, values for unknown plant types, and advice per plant for a holiday. It uses Google Gemini with your own free key.
 - **Plant recognition** (`src/lib/plantnet.ts`): Pl@ntNet with your own free key.
 
+- **Import** (`src/lib/importFile.ts`, `src/lib/import.ts`): reads the file from "Export my plants" in the web app's Settings. Ids are derived from the web app's ids, so importing again updates plants instead of doubling them.
+
 Both keys are entered in Settings and stored encrypted on the phone. They are not in the code, not in the APK and never synced.
 
 ## Optional: Supabase (backup and more devices)

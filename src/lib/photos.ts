@@ -27,10 +27,29 @@ export async function pickPhoto(from: 'camera' | 'library'): Promise<string | nu
   const r = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (r.canceled) return null;
   const { uri, width, height } = r.assets[0];
+  return shrink(uri, width, height);
+}
+
+async function shrink(uri: string, width: number, height: number): Promise<string> {
   const image = ImageManipulator.manipulate(uri);
   if (Math.max(width, height) > 1280) image.resize(width >= height ? { width: 1280 } : { height: 1280 });
   const rendered = await image.renderAsync();
   return (await rendered.saveAsync({ compress: 0.8, format: SaveFormat.JPEG })).uri;
+}
+
+/** Stores a photo from an export file under the given id. */
+export async function storeImported(id: string, base64: string): Promise<void> {
+  const temp = new File(Paths.cache, `import-${id}`);
+  try {
+    await temp.write(base64, { encoding: 'base64' });
+    const size = await ImageManipulator.manipulate(temp.uri).renderAsync();
+    const small = new File(await shrink(temp.uri, size.width, size.height));
+    const target = photoFile(id);
+    if (target.exists) target.delete();
+    await small.move(target);
+  } finally {
+    if (temp.exists) temp.delete();
+  }
 }
 
 /** Stores a picked photo with the plant and makes it the cover if asked, or if there is none yet. */

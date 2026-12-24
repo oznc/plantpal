@@ -37,6 +37,14 @@ export async function save<T>(table: SyncTable, patch: Partial<T> & { id?: strin
   return row as T;
 }
 
+/** Saves many rows in one go: all of them, or none when something fails. */
+export async function saveAll(rows: { table: SyncTable; row: Record<string, unknown> & { id: string } }[]): Promise<void> {
+  await write(async (db) => {
+    for (const { table, row } of rows) await put(db, table, row);
+  });
+  notifyChanged();
+}
+
 async function all<T>(sql: string, ...params: Value[]): Promise<T[]> {
   return (await getDb()).getAllAsync<T>(sql, params);
 }

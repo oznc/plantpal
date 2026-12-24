@@ -4,6 +4,7 @@ import { Alert, Linking, ScrollView, ToastAndroid, View } from 'react-native';
 import { SyncChip } from '../../components/SyncChip';
 import { Body, Button, Card, Field, Label, LinkRow, Muted, Screen, Segments, Select, Title, ToggleRow, TimeField } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { importPlants, pickImport } from '../../lib/import';
 import { forgetModels } from '../../lib/gemini';
 import { allowReminders } from '../../lib/reminders';
 import { SecretName, setSecret, useHasSecret } from '../../lib/secrets';
@@ -92,9 +93,41 @@ export default function SettingsScreen() {
             </>
           )}
         </Card>
-        <Muted style={{ textAlign: 'center' }}>PlantPal 1.0</Muted>
+        <ImportCard />
+        <Muted style={{ textAlign: 'center' }}>PlantPal 1.1</Muted>
       </ScrollView>
     </Screen>
+  );
+}
+
+function ImportCard() {
+  const { update } = useTheme();
+  const [busy, setBusy] = useState(false);
+  const failed = (e: unknown) => Alert.alert("The import didn't work", e instanceof Error ? e.message : 'Please try again.');
+  const start = async () => {
+    setBusy(true);
+    try {
+      const data = await pickImport();
+      if (!data) return;
+      const go = await new Promise<boolean>((resolve) =>
+        Alert.alert(`Import ${data.plants.length} plant${data.plants.length === 1 ? '' : 's'}?`, `With ${data.photos.length} photo(s) and their history. Plants you added on this phone stay. If you imported a plant before, the version in the file replaces it.`,
+          [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) }, { text: 'Import', onPress: () => resolve(true) }], { cancelable: true, onDismiss: () => resolve(false) }));
+      if (!go) return;
+      const skipped = await importPlants(data);
+      update({ hemisphere: data.hemisphere });
+      Alert.alert('Your plants are here', `${data.plants.length} plant(s) imported.${skipped > 0 ? ` ${skipped} photo(s) couldn't be read.` : ''}`);
+    } catch (e) {
+      failed(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <Title>Import from the web app</Title>
+      <Muted>In PlantPal on the web, open Settings and download your plants. Then choose that file here.</Muted>
+      <Button small kind="secondary" icon="file-import-outline" title="Choose file" busy={busy} onPress={() => void start()} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
+    </Card>
   );
 }
 
