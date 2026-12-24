@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, ToastAndroid, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { pickedType } from '../../components/PlantForm';
-import { Button, Card, Field, Label, Muted, Note, Screen, Select, ToggleRow } from '../../components/ui';
+import { Button, Card, Field, Label, Muted, Note, Screen, Select, ToggleRow, PAGE } from '../../components/ui';
+import { Alert, toast } from '../../lib/dialog';
 import { suggestType } from '../../lib/ai';
 import { Sunlight, SUNLIGHT } from '../../lib/care';
 import { useQuery } from '../../lib/events';
@@ -85,11 +86,11 @@ function Form({ type, used, name, scientific, pick }: { type: PlantType | null; 
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         {builtin && (
           <Note>
             <Muted>This is a built-in type, so you can't change it. Make your own copy to use other values. Your plants of this type move to the copy.</Muted>
-            <Button small title="Make my own copy" icon="content-copy" onPress={() => void copyType(type!).then((id) => { ToastAndroid.show('Copy made', ToastAndroid.SHORT); router.replace(`/type/${id}`); })} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+            <Button small title="Make my own copy" icon="content-copy" onPress={() => void copyType(type!).then((id) => { toast('Copy made'); router.replace(`/type/${id}`); })} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
           </Note>
         )}
         {type?.needs_review ? <Note>These values were suggested by AI. Check them and tap Save.</Note> : null}

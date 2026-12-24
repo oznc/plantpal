@@ -49,10 +49,17 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   }, [sync]);
 
   useEffect(() => {
-    if (mode === 'signed-in' || mode === 'local') void sync();
+    if (mode !== 'loading') void sync();
   }, [mode, sync]);
 
   return <SyncCtx.Provider value={{ status, online, sync }}>{children}</SyncCtx.Provider>;
+}
+
+/** True on a new device until the account's plants have come in for the first time. */
+export function useFirstSync(): boolean {
+  const { mode } = useAuth();
+  const { status } = useContext(SyncCtx);
+  return mode === 'signed-in' && !status.lastSyncedAt && status.state !== 'error' && status.state !== 'offline';
 }
 
 export function useSync(): Ctx {

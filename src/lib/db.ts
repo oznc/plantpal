@@ -1,7 +1,8 @@
 import * as SQLite from 'expo-sqlite';
+import { openPhotos } from './files';
 
-// The phone's SQLite database is the source of truth for every screen. The synced tables mirror the Supabase
-// tables one to one; outbox, meta and inbox exist on the phone only.
+// The device's own SQLite database (in a browser too) is the source of truth for every screen. The synced tables mirror the Supabase
+// tables one to one; outbox, meta and inbox exist on the device only.
 
 export const AUDIT_COLS = ['owner_id', 'created_at', 'updated_at', 'deleted_at'] as const;
 
@@ -18,6 +19,8 @@ export const SYNC_TABLES = {
   care_events: ['plant_id', 'kind', 'event_date', 'notes'],
   holidays: ['start_date', 'end_date', 'active', 'sitter_name', 'notes', 'prep_done'],
   holiday_advice: ['holiday_id', 'plant_id', 'advice'],
+  /** One row per account, with the account's own id. */
+  preferences: ['hemisphere'],
 } as const;
 
 export type SyncTable = keyof typeof SYNC_TABLES;
@@ -51,6 +54,7 @@ CREATE TABLE IF NOT EXISTS holidays (
   sitter_name TEXT, notes TEXT, prep_done INTEGER NOT NULL DEFAULT 0, ${AUDIT});
 CREATE TABLE IF NOT EXISTS holiday_advice (
   id TEXT PRIMARY KEY NOT NULL, holiday_id TEXT NOT NULL, plant_id TEXT NOT NULL, advice TEXT NOT NULL, ${AUDIT});
+CREATE TABLE IF NOT EXISTS preferences (id TEXT PRIMARY KEY NOT NULL, hemisphere TEXT NOT NULL, ${AUDIT});
 CREATE INDEX IF NOT EXISTS ix_photos_plant ON plant_photos(plant_id);
 CREATE INDEX IF NOT EXISTS ix_events_plant ON care_events(plant_id, event_date);
 CREATE TABLE IF NOT EXISTS outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, tbl TEXT NOT NULL, row_id TEXT NOT NULL);
@@ -65,6 +69,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
   dbPromise ??= (async () => {
     const db = await SQLite.openDatabaseAsync('plantpal.db');
     await db.execAsync(SCHEMA);
+    await openPhotos();
     return db;
   })();
   return dbPromise;

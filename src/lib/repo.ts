@@ -1,10 +1,10 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { BUILT_IN, isAway, schedule } from './care';
+import { BUILT_IN, Hemisphere, isAway, schedule } from './care';
 import { addDays, daysBetween, today } from './dates';
 import { columnsOf, getDb, getMeta, SyncTable, write } from './db';
 import { notifyChanged } from './events';
-import { currentUser } from './session';
+import { currentUser, LOCAL_USER_ID } from './session';
 import { currentSettings } from './settings';
 import type { CareEvent, EventKind, Holiday, HolidayAdvice, InboxItem, OwnType, Plant, PlantPhoto, PlantType, PlantView, Room } from './types';
 
@@ -284,6 +284,20 @@ export async function clearInbox(): Promise<void> {
 
 export async function pendingCount(): Promise<number> {
   return (await one<{ n: number }>('SELECT COUNT(DISTINCT tbl || row_id) AS n FROM outbox'))?.n ?? 0;
+}
+
+/** Plants from before accounts existed: they move to the first account that signs in on this device. */
+export async function countLocalPlants(): Promise<number> {
+  return (await one<{ n: number }>('SELECT COUNT(*) AS n FROM plants WHERE owner_id = ? AND deleted_at IS NULL', LOCAL_USER_ID))?.n ?? 0;
+}
+
+// ---------- Preferences that follow the account ----------
+
+export async function savedHemisphere(): Promise<Hemisphere | null> {
+  return (await one<{ hemisphere: Hemisphere }>(`SELECT hemisphere FROM preferences WHERE id = ? AND ${LIVE}`, me(), me()))?.hemisphere ?? null;
+}
+export async function saveHemisphere(hemisphere: Hemisphere): Promise<void> {
+  if (me() !== LOCAL_USER_ID) await save('preferences', { id: me(), hemisphere });
 }
 
 export const overdueDays = (p: PlantView) => daysBetween(p.plan.nextWater, today());

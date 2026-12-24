@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Linking, ScrollView, ToastAndroid, View } from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { SyncChip } from '../../components/SyncChip';
-import { Body, Button, Card, Field, Label, LinkRow, Muted, Screen, Segments, Select, Title, ToggleRow, TimeField } from '../../components/ui';
+import { Body, Button, Card, Field, Label, LinkRow, Muted, Screen, Segments, Select, Title, ToggleRow, TimeField, PAGE } from '../../components/ui';
+import { Alert, toast } from '../../lib/dialog';
 import { useAuth } from '../../lib/auth';
 import { importPlants, pickImport } from '../../lib/import';
 import { forgetModels } from '../../lib/gemini';
 import { allowReminders } from '../../lib/reminders';
 import { SecretName, setSecret, useHasSecret } from '../../lib/secrets';
 import type { Settings } from '../../lib/settings';
-import { supabaseConfigured } from '../../lib/supabase';
 import { useSync } from '../../lib/syncProvider';
 import { useTheme } from '../../lib/theme';
+
+const WEB = Platform.OS === 'web';
 
 export default function SettingsScreen() {
   const { settings, update } = useTheme();
@@ -26,27 +28,30 @@ export default function SettingsScreen() {
     update({ reminders: on });
   };
   const confirmSignOut = () =>
-    Alert.alert('Sign out?', `Your plants stay in your account and come back when you sign in again.${status.pending > 0 ? `\n\n${status.pending} change(s) are not synced yet. They stay on this phone until you sign in again.` : ''}`, [
+    Alert.alert('Sign out?', status.pending > 0
+      ? `${status.pending} change(s) are not in your account yet. They stay on this device and are sent when you sign in here again.`
+      : 'Your plants stay in your account. They are removed from this device and come back when you sign in again. Your AI and Pl@ntNet keys are removed too.', [
       { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
     ]);
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <Card>
           <Title>Display</Title>
           <Select
             value={settings.theme}
             title="Theme"
             onChange={(v) => update({ theme: (v as Settings['theme']) ?? 'system' })}
-            options={[{ value: 'system', label: 'Theme: same as phone' }, { value: 'light', label: 'Theme: light' }, { value: 'dark', label: 'Theme: dark' }]}
+            options={[{ value: 'system', label: WEB ? 'Theme: same as this device' : 'Theme: same as phone' }, { value: 'light', label: 'Theme: light' }, { value: 'dark', label: 'Theme: dark' }]}
           />
         </Card>
 
         <Card>
           <Title>Reminders</Title>
-          <ToggleRow label="Watering reminders" hint="One notification on days when a plant needs water, also when PlantPal is closed." value={settings.reminders} onChange={(v) => void setReminders(v)} />
-          {settings.reminders && (
+          {WEB && <Muted>Reminders come from the Android app: a browser can't remind you while this page is closed.</Muted>}
+          {!WEB && <ToggleRow label="Watering reminders" hint="One notification on days when a plant needs water, also when PlantPal is closed." value={settings.reminders} onChange={(v) => void setReminders(v)} />}
+          {!WEB && settings.reminders && (
             <>
               <Label>Time</Label>
               <TimeField value={settings.reminderTime} onChange={(reminderTime) => update({ reminderTime })} />
@@ -56,7 +61,7 @@ export default function SettingsScreen() {
 
         <Card>
           <Title>Season</Title>
-          <Segments value={settings.hemisphere} onChange={(hemisphere) => update({ hemisphere })} options={[{ value: 'north', label: 'Northern half' }, { value: 'south', label: 'Southern half' }]} />
+          <Segments value={settings.hemisphere} fill onChange={(hemisphere) => update({ hemisphere })} options={[{ value: 'north', label: 'Northern half' }, { value: 'south', label: 'Southern half' }]} />
           <Muted style={{ marginTop: 8 }}>The half of the world you live in, so care matches your season.</Muted>
         </Card>
 
@@ -67,7 +72,7 @@ export default function SettingsScreen() {
 
         <Card>
           <Title>AI and plant recognition</Title>
-          <Muted>Both work with your own free key. Keys are stored encrypted on this phone and are never synced.</Muted>
+          <Muted>Both work with your own free key. {WEB ? 'Keys are stored in this browser only and are never synced, so enter them on each device.' : 'Keys are stored encrypted on this phone and are never synced.'}</Muted>
           <KeyField name="gemini_key" label="Google Gemini: care suggestions and health check" url="https://aistudio.google.com/apikey" onSaved={forgetModels} />
           <KeyField name="plantnet_key" label="Pl@ntNet: identify a plant from a photo" url="https://my.plantnet.org/" />
           <ToggleRow label="Allow photo identification" hint="Photos are sent to Pl@ntNet only when you tap Identify plant." value={settings.photoConsent} onChange={(photoConsent) => update({ photoConsent })} />
@@ -85,16 +90,12 @@ export default function SettingsScreen() {
                 <Button small kind="secondary" title="Sync now" onPress={() => void sync()} style={{ flex: 1 }} />
                 <Button small kind="danger" title="Sign out" onPress={confirmSignOut} style={{ flex: 1 }} />
               </View>
+              <Button small kind="ghost" title="Change password" onPress={() => router.push('/password')} style={{ marginTop: 8 }} />
             </>
-          ) : (
-            <>
-              <Muted>{supabaseConfigured ? 'Your plants are on this phone only. Sign in to back them up and use them on another phone.' : 'Your plants are on this phone only. This version has no sync server.'}</Muted>
-              {supabaseConfigured && <Button small title="Sign in or create an account" onPress={() => router.push('/login')} style={{ marginTop: 12 }} />}
-            </>
-          )}
+          ) : <Muted>Your plants are on this device only. This version has no sync server.</Muted>}
         </Card>
         <ImportCard />
-        <Muted style={{ textAlign: 'center' }}>PlantPal 1.1</Muted>
+        <Muted style={{ textAlign: 'center' }}>PlantPal 1.2</Muted>
       </ScrollView>
     </Screen>
   );
@@ -110,7 +111,7 @@ function ImportCard() {
       const data = await pickImport();
       if (!data) return;
       const go = await new Promise<boolean>((resolve) =>
-        Alert.alert(`Import ${data.plants.length} plant${data.plants.length === 1 ? '' : 's'}?`, `With ${data.photos.length} photo(s) and their history. Plants you added on this phone stay. If you imported a plant before, the version in the file replaces it.`,
+        Alert.alert(`Import ${data.plants.length} plant${data.plants.length === 1 ? '' : 's'}?`, `With ${data.photos.length} photo(s) and their history. Plants you already have stay. If you imported a plant before, the version in the file replaces it.`,
           [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) }, { text: 'Import', onPress: () => resolve(true) }], { cancelable: true, onDismiss: () => resolve(false) }));
       if (!go) return;
       const skipped = await importPlants(data);
@@ -124,8 +125,8 @@ function ImportCard() {
   };
   return (
     <Card>
-      <Title>Import from the web app</Title>
-      <Muted>In PlantPal on the web, open Settings and download your plants. Then choose that file here.</Muted>
+      <Title>Import from the old web app</Title>
+      <Muted>In the old PlantPal web app, open Settings and download your plants. Then choose that file here.</Muted>
       <Button small kind="secondary" icon="file-import-outline" title="Choose file" busy={busy} onPress={() => void start()} style={{ marginTop: 12, alignSelf: 'flex-start' }} />
     </Card>
   );
@@ -137,7 +138,7 @@ function KeyField({ name, label, url, onSaved }: { name: SecretName; label: stri
   const store = (v: string) => void setSecret(name, v).then(() => {
     setValue('');
     onSaved?.();
-    ToastAndroid.show(v ? 'Key saved' : 'Key removed', ToastAndroid.SHORT);
+    toast(v ? 'Key saved' : 'Key removed');
   }, () => Alert.alert("Couldn't save the key", 'Please try again.'));
   return (
     <View>

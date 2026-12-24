@@ -19,7 +19,7 @@ export function SyncChip() {
   let color = colors.textMuted;
   switch (status.state) {
     case 'local':
-      text = status.pending ? `On this phone · ${status.pending} not synced` : 'On this phone only';
+      text = status.pending ? `On this device · ${status.pending} not synced` : 'On this device only';
       break;
     case 'offline':
       text = `Offline${status.pending ? ` · ${status.pending} to sync` : ''}`;

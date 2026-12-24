@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert, Image, Pressable, Text, ToastAndroid, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { Alert, toast } from '../lib/dialog';
 import { daysBetween, today } from '../lib/dates';
 import { dueText } from '../lib/care';
 import { photoUri } from '../lib/photos';
@@ -46,7 +47,7 @@ export function confirmCare(plant: { id: string; name: string }, kind: 'watered'
     {
       text: 'Yes',
       onPress: () => void logCare(plant.id, kind).then(
-        () => ToastAndroid.show(`${plant.name}: ${DONE[kind]} ✓`, ToastAndroid.SHORT),
+        () => toast(`${plant.name}: ${DONE[kind]} ✓`),
         () => Alert.alert("Couldn't save this", 'Please try again.'),
       ),
     },

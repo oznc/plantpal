@@ -1,14 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { confirmCare, FeedTag, WaterTag } from '../../../components/plants';
-import { Body, Button, Card, EmptyState, Field, Icon, IconName, Muted, Note, Screen, Segments, Select, Title } from '../../../components/ui';
+import { Body, Button, Card, EmptyState, Field, Icon, IconName, Muted, Note, Screen, Segments, Select, Title, PAGE, usePageWidth } from '../../../components/ui';
+import { Alert, toast } from '../../../lib/dialog';
 import { checkHealth, refreshCare, saveHealth } from '../../../lib/ai';
 import { POSITIONS, SIZES, SUNLIGHT } from '../../../lib/care';
 import { dayOf, formatDay } from '../../../lib/dates';
 import { useQuery } from '../../../lib/events';
 import { AI_MESSAGES } from '../../../lib/gemini';
-import { addPhoto, deletePhoto, photoUri, pickPhoto } from '../../../lib/photos';
+import { addPhoto, CAMERA, deletePhoto, photoUri, pickPhoto } from '../../../lib/photos';
 import { deletePlant, getPlant, listEvents, listPhotos, logCare, save, savePlant } from '../../../lib/repo';
 import { useTheme } from '../../../lib/theme';
 import type { CareEvent, EventKind, Plant, PlantPhoto, PlantView } from '../../../lib/types';
@@ -22,7 +23,7 @@ const shortDay = (iso: string) => formatDay(dayOf(new Date(iso)));
 export default function PlantDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: plant, loading } = useQuery(() => getPlant(id), [id], null as PlantView | null);
-  if (!plant) return <Screen style={{ padding: 16 }}>{loading ? null : <EmptyState icon="sprout-outline" title="This plant is gone" text="It may have been deleted on another phone." />}</Screen>;
+  if (!plant) return <Screen style={{ padding: 16 }}>{loading ? null : <EmptyState icon="sprout-outline" title="This plant is gone" text="It may have been deleted on another device." />}</Screen>;
   return <Detail plant={plant} />;
 }
 
@@ -56,14 +57,14 @@ function Detail({ plant }: { plant: PlantView }) {
         options={{
           title: plant.name,
           headerRight: () => (
-            <View style={{ flexDirection: 'row', gap: 18 }}>
+            <View style={{ flexDirection: 'row', gap: 18, marginRight: Platform.OS === 'web' ? 16 : 0 }}>
               <Pressable accessibilityRole="button" accessibilityLabel="Edit" hitSlop={10} onPress={() => router.push(`/plant/${plant.id}/edit`)}><Icon name="pencil-outline" size={24} color={colors.link} /></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="More" hitSlop={10} onPress={more}><Icon name="dots-vertical" size={24} color={colors.link} /></Pressable>
             </View>
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         {cover && <Image source={{ uri: cover }} style={{ width: '100%', height: 300, borderRadius: 16, backgroundColor: colors.cardAlt }} resizeMode="contain" />}
         <View>
           <Body style={{ fontWeight: '800', fontSize: 24 }}>{plant.name}</Body>
@@ -142,7 +143,7 @@ function Health({ plant }: { plant: PlantView }) {
     if (!r.ok) return Alert.alert('Plant health', `${AI_MESSAGES[r.reason]} You can always write your own notes.`);
     setText(r.value);
     await saveHealth(plant.id, r.value, true);
-    ToastAndroid.show('Health check done', ToastAndroid.SHORT);
+    toast('Health check done');
   };
   const ask = () => {
     const own = text.trim() && (text !== saved || !plant.health_from_ai);
@@ -164,13 +165,14 @@ function Health({ plant }: { plant: PlantView }) {
 
 function Tabs({ plant }: { plant: PlantView }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const [tab, setTab] = useState<'history' | 'photos'>('history');
   const [note, setNote] = useState('');
   const [kind, setKind] = useState<EventKind | null>(null);
   const { data: events } = useQuery(() => listEvents(plant.id), [plant.id], [] as CareEvent[]);
   const { data: photos } = useQuery(() => listPhotos(plant.id), [plant.id], [] as PlantPhoto[]);
-  const tile = Math.floor((width - 32 - 12) / 2);
+  const columns = Math.max(2, Math.floor((width - 32) / 220));
+  const tile = Math.floor((width - 32 - (columns - 1) * 12) / columns);
 
   const add = async (from: 'camera' | 'library') => {
     try {
@@ -220,7 +222,7 @@ function Tabs({ plant }: { plant: PlantView }) {
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button small kind="secondary" icon="camera-outline" title="Take photo" onPress={() => void add('camera')} style={{ flex: 1 }} />
+            {CAMERA && <Button small kind="secondary" icon="camera-outline" title="Take photo" onPress={() => void add('camera')} style={{ flex: 1 }} />}
             <Button small kind="secondary" icon="image-outline" title="Choose photo" onPress={() => void add('library')} style={{ flex: 1 }} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

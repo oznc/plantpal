@@ -3,27 +3,84 @@
     "name": "PlantPal",
     "slug": "plantpal",
     "scheme": "plantpal",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "platforms": ["android"],
+    "platforms": [
+      "android",
+      "web"
+    ],
     "android": {
       "package": "com.oznc.plantpal",
-      "versionCode": 2,
+      "versionCode": 3,
       "allowBackup": false,
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "backgroundImage": "./assets/adaptive-background.png", "monochromeImage": "./assets/adaptive-monochrome.png", "backgroundColor": "#8FD9DE" },
-      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#8FD9DE"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
       "expo-sqlite",
       "expo-secure-store",
       "expo-font",
       "@react-native-community/datetimepicker",
-      ["expo-image-picker", { "cameraPermission": "PlantPal uses the camera to take photos of your plants.", "microphonePermission": false }],
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#0F766E" }]
-    ]
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PlantPal uses the camera to take photos of your plants.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0F766E"
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/icon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "PlantPal",
+      "shortName": "PlantPal",
+      "themeColor": "#0F766E",
+      "backgroundColor": "#F7F8FC"
+    },
+    "extra": {
+      "router": {
+        "headers": {
+          "Cross-Origin-Embedder-Policy": "credentialless",
+          "Cross-Origin-Opener-Policy": "same-origin"
+        },
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "38afd9d7-5d5b-4c7b-8f5d-271a6f00a2d2"
+      }
+    },
+    "owner": "oznc"
   }
 }

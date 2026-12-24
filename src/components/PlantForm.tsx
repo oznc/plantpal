@@ -1,18 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert } from '../lib/dialog';
 import { matchType, Position, POSITIONS, Size, SIZES } from '../lib/care';
 import { refreshCare } from '../lib/ai';
 import { today } from '../lib/dates';
 import { useQuery } from '../lib/events';
 import { AI_MESSAGES } from '../lib/gemini';
-import { addPhoto, photoUri, pickPhoto } from '../lib/photos';
+import { addPhoto, CAMERA, photoUri, pickPhoto } from '../lib/photos';
 import { identifyPlant, PlantMatch } from '../lib/plantnet';
 import { addRoom, listRooms, listTypes, savePlant } from '../lib/repo';
 import { getSecret } from '../lib/secrets';
 import { useTheme } from '../lib/theme';
 import type { Plant, PlantType, Room } from '../lib/types';
-import { Body, Button, Card, DayField, Field, Label, Muted, Note, Screen, Select, ToggleRow } from './ui';
+import { Body, Button, Card, DayField, Field, Label, Muted, Note, Screen, Select, ToggleRow, PAGE } from './ui';
 
 const NEW_ROOM = 'new-room';
 const NOT_LISTED = 'not-listed';
@@ -112,12 +113,12 @@ export function PlantForm({ plant }: { plant?: Plant }) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View pointerEvents={saving === 'no' ? 'auto' : 'none'} style={{ gap: 12, opacity: saving === 'no' ? 1 : 0.6 }}>
           <Card>
             {preview && <Image source={{ uri: preview }} style={{ width: '100%', height: 240, borderRadius: 12, marginBottom: 12, backgroundColor: colors.cardAlt }} resizeMode="contain" />}
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button small kind="secondary" icon="camera-outline" title="Take photo" onPress={() => void choosePhoto('camera')} style={{ flex: 1 }} />
+              {CAMERA && <Button small kind="secondary" icon="camera-outline" title="Take photo" onPress={() => void choosePhoto('camera')} style={{ flex: 1 }} />}
               <Button small kind="secondary" icon="image-outline" title="Choose photo" onPress={() => void choosePhoto('library')} style={{ flex: 1 }} />
             </View>
             <Button small kind="ghost" icon="magnify" title="Identify plant" onPress={askIdentify} busy={identifying} disabled={!preview} style={{ marginTop: 6 }} />

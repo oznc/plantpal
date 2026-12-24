@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { PlantRow, PlantTile } from '../../components/plants';
-import { Button, EmptyState, Icon, Muted, Screen, Segments, Select } from '../../components/ui';
+import { Button, EmptyState, Icon, Loading, Muted, Screen, Segments, Select, PAGE, usePageWidth } from '../../components/ui';
 import { useQuery } from '../../lib/events';
 import { listPlants, listRooms } from '../../lib/repo';
+import { useFirstSync } from '../../lib/syncProvider';
 import { useTheme } from '../../lib/theme';
 import type { PlantView } from '../../lib/types';
 
@@ -12,7 +13,8 @@ const ARCHIVED = 'archived';
 
 export default function Plants() {
   const { colors, settings, update } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
+  const first = useFirstSync();
   const [filter, setFilter] = useState<string | null>(null);
   const { data: all, loading } = useQuery(() => listPlants({ archived: filter === ARCHIVED }), [filter === ARCHIVED], [] as PlantView[]);
   const { data: rooms } = useQuery(listRooms, [], []);
@@ -22,7 +24,7 @@ export default function Plants() {
   const tile = Math.floor((width - 32 - (columns - 1) * 12) / columns);
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, paddingBottom: 96, gap: 12 }}>
         <Select
           value={filter ?? 'all'}
           onChange={(v) => setFilter(v === 'all' ? null : v)}
@@ -33,7 +35,8 @@ export default function Plants() {
           <Segments value={settings.plantsSort} onChange={(v) => update({ plantsSort: v })} options={[{ value: 'water', label: 'Next watering' }, { value: 'name', label: 'Name' }]} />
           <Segments value={settings.plantsView} onChange={(v) => update({ plantsView: v })} options={[{ value: 'list', label: 'List view', icon: 'view-list' }, { value: 'gallery', label: 'Gallery view', icon: 'view-grid' }]} />
         </View>
-        {!loading && all.length === 0 && filter !== ARCHIVED && (
+        {!loading && all.length === 0 && first && <Loading text="Getting your plants…" />}
+        {!loading && all.length === 0 && !first && filter !== ARCHIVED && (
           <EmptyState icon="sprout" title="No plants yet">
             <Button title="Add a plant" icon="plus" onPress={() => router.push('/plant/new')} style={{ marginTop: 10 }} />
           </EmptyState>

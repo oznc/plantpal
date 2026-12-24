@@ -1,7 +1,7 @@
-import { File } from 'expo-file-system';
 import { columnsOf, getDb, getMeta, setMeta, SyncTable, TABLE_ORDER, write } from './db';
 import { notifyChanged } from './events';
-import { cleanUpPhotos, photoFile } from './photos';
+import { downloadPhoto, hasPhoto, photoBytes, removePhoto } from './files';
+import { cleanUpPhotos } from './photos';
 import { pendingCount, save } from './repo';
 import { currentUser, LOCAL_USER_ID } from './session';
 import { supabase } from './supabase';
@@ -33,6 +33,11 @@ export async function refreshPending(): Promise<void> {
 }
 
 let running: Promise<void> | null = null;
+
+/** Resolves when no sync is running. */
+export const syncIdle = async (): Promise<void> => {
+  await running;
+};
 
 /** Pushes the outbox, then pulls remote changes. Safe to call often. */
 export function syncNow(opts: { online: boolean }): Promise<void> {
@@ -86,7 +91,7 @@ async function push(): Promise<void> {
         [currentUser().id, ...ids.slice(i, i + 200)],
       );
       if (rows.length === 0) continue;
-      const { error } = await supabase!.from(table).upsert(rows, { onConflict: 'id' });
+      const { error } = await supabase!.from(table).upsert(rows, { onConflict: 'owner_id,id' });
       if (error) throw new Error(`${table}: ${error.message}`);
       const sent = rows.map((r) => String(r.id));
       await write((d) => d.runAsync(`DELETE FROM outbox WHERE seq <= ? AND tbl = ? AND row_id IN (${sent.map(() => '?').join(',')})`, [maxSeq, table, ...sent]));
@@ -102,11 +107,18 @@ async function uploadPhotos(): Promise<void> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM plant_photos WHERE owner_id = ? AND uploaded = 0 AND deleted_at IS NULL', currentUser().id);
   for (const { id } of rows) {
-    const file = photoFile(id);
-    if (!file.exists) continue;
-    const { error } = await supabase!.storage.from('photos').upload(remotePath(id), await file.arrayBuffer(), { contentType: 'image/jpeg', upsert: true });
+    if (!hasPhoto(id)) continue;
+    const { error } = await supabase!.storage.from('photos').upload(remotePath(id), await photoBytes(id), { contentType: 'image/jpeg', upsert: true });
     if (error) throw new Error(`photo: ${error.message}`);
     await save('plant_photos', { id, uploaded: 1 });
+  }
+  // A photo deleted here is removed from the server too.
+  const gone = await db.getAllAsync<{ id: string }>('SELECT id FROM plant_photos WHERE owner_id = ? AND uploaded = 1 AND deleted_at IS NOT NULL', currentUser().id);
+  for (let i = 0; i < gone.length; i += 100) {
+    const ids = gone.slice(i, i + 100).map((g) => g.id);
+    const { error } = await supabase!.storage.from('photos').remove(ids.map(remotePath));
+    if (error) throw new Error(`photo: ${error.message}`);
+    for (const id of ids) await save('plant_photos', { id, uploaded: 0 });
   }
 }
 
@@ -114,11 +126,10 @@ async function downloadPhotos(): Promise<void> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM plant_photos WHERE owner_id = ? AND uploaded = 1 AND deleted_at IS NULL', currentUser().id);
   for (const { id } of rows) {
-    const file = photoFile(id);
-    if (file.exists) continue;
+    if (hasPhoto(id)) continue;
     const { data, error } = await supabase!.storage.from('photos').createSignedUrl(remotePath(id), 300);
     if (error || !data) continue; // tried again on the next sync
-    await File.downloadFileAsync(data.signedUrl, file);
+    await downloadPhoto(id, data.signedUrl);
     notifyChanged();
   }
   await cleanUpPhotos();
@@ -129,7 +140,9 @@ async function pull(): Promise<boolean> {
   let changed = false;
   for (const table of TABLE_ORDER) {
     const key = `pull_cursor:${table}`;
-    let cursor = (await getMeta(key)) ?? '1970-01-01T00:00:00Z';
+    const last = await getMeta(key);
+    // Starts a little earlier than the last row seen: another device's rows can become visible slightly out of order.
+    let cursor = last ? new Date(Date.parse(last) - 60_000).toISOString() : '1970-01-01T00:00:00Z';
     for (;;) {
       const { data, error } = await supabase!
         .from(table)
@@ -187,6 +200,28 @@ async function applyRemote(table: SyncTable, remote: Record<string, unknown>): P
 /** Forces the next pull to fetch everything again (after switching accounts). */
 export async function resetPullCursors(): Promise<void> {
   await write((db) => db.runAsync("DELETE FROM meta WHERE key LIKE 'pull_cursor:%'"));
+}
+
+/**
+ * Removes an account's data from this device after signing out, so the next person can't see it. Everything is on the
+ * server by then. When something was never sent, all of it stays until that account signs in here again.
+ */
+export async function forgetAccount(userId: string): Promise<void> {
+  const db = await getDb();
+  const queued = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM outbox o WHERE EXISTS (${TABLE_ORDER.map((t) => `SELECT 1 FROM ${t} WHERE id = o.row_id AND owner_id = ?`).join(' UNION ALL ')})`,
+    TABLE_ORDER.map(() => userId));
+  const photos = await db.getAllAsync<{ id: string; uploaded: number; deleted_at: string | null }>('SELECT id, uploaded, deleted_at FROM plant_photos WHERE owner_id = ?', userId);
+  await write(async (d) => {
+    await d.runAsync('DELETE FROM inbox');
+    await d.runAsync("DELETE FROM meta WHERE key IN ('inbox_hidden', 'last_synced_at')");
+  });
+  if ((queued?.n ?? 0) > 0 || photos.some((p) => !p.uploaded && !p.deleted_at && hasPhoto(p.id))) return;
+  await write(async (d) => {
+    for (const table of TABLE_ORDER) await d.runAsync(`DELETE FROM ${table} WHERE owner_id = ?`, userId);
+    await d.runAsync("DELETE FROM meta WHERE key LIKE 'pull_cursor:%'");
+  });
+  for (const p of photos) await removePhoto(p.id);
 }
 
 /** Plants added before signing in are moved to the account and queued for upload. */

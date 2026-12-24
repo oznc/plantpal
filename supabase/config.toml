@@ -1,0 +1,13 @@
+# Account settings of the hosted project. Preview with `npx supabase config diff`, apply with `npx supabase config push`.
+project_id = "plantpal"
+
+[auth]
+site_url = "https://plantpal-app.expo.app"
+additional_redirect_urls = ["https://plantpal-app.expo.app", "https://plantpal-app.expo.app/**"]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+# People can start at once. Turn this on after adding your own mail service: Supabase's own only reaches the project's team.
+enable_confirmations = false

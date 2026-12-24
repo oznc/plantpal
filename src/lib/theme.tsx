@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import { notifyChanged } from './events';
+import { notifyChanged, subscribe } from './events';
+import { saveHemisphere, savedHemisphere } from './repo';
 import { currentSettings, DEFAULTS, setCurrentSettings, Settings } from './settings';
 
 export type Palette = {
@@ -77,6 +78,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       })
       .finally(() => setLoaded(true));
   }, []);
+  // The hemisphere belongs to the account, so it can change on another device.
+  useEffect(() => subscribe(() => void savedHemisphere().then((h) => {
+    if (!h || h === currentSettings().hemisphere) return;
+    const next = { ...currentSettings(), hemisphere: h };
+    setCurrentSettings(next);
+    setSettings(next);
+    void AsyncStorage.setItem('settings', JSON.stringify(next));
+    notifyChanged();
+  }, () => {})), []);
   const value = useMemo<Ctx>(() => {
     const isDark = settings.theme === 'dark' || (settings.theme === 'system' && system === 'dark');
     return {
@@ -87,6 +97,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setCurrentSettings(next);
         setSettings(next);
         void AsyncStorage.setItem('settings', JSON.stringify(next));
+        if (p.hemisphere) void saveHemisphere(p.hemisphere).catch((e) => console.warn('[preferences]', e));
         if ('hemisphere' in p || 'reminders' in p || 'reminderTime' in p) notifyChanged(); // schedules depend on these
       },
     };

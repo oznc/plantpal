@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { Body, Button, Card, Field, Muted, Pill, Screen } from '../components/ui';
+import { Body, Button, Card, Field, Muted, Pill, Screen, PAGE } from '../components/ui';
 import { useQuery } from '../lib/events';
 import { listTypes, plantsPerType } from '../lib/repo';
 import type { PlantType } from '../lib/types';
@@ -17,7 +17,7 @@ export default function Types() {
         data={shown}
         keyExtractor={(t) => t.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, gap: 10 }}
+        contentContainerStyle={{ ...PAGE, padding: 16, gap: 10 }}
         ListHeaderComponent={
           <View style={{ gap: 10 }}>
             <Button icon="plus" title="Add a plant type" onPress={() => router.push('/type/new')} />

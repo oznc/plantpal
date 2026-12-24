@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert, FlatList, Pressable, View } from 'react-native';
-import { Body, Button, Card, EmptyState, Muted, Screen } from '../components/ui';
+import { FlatList, Pressable, View } from 'react-native';
+import { Body, Button, Card, EmptyState, Muted, Screen, PAGE } from '../components/ui';
+import { Alert } from '../lib/dialog';
 import { dayOf, formatDay } from '../lib/dates';
 import { useQuery } from '../lib/events';
 import { clearInbox, listInbox, markRead } from '../lib/repo';
@@ -18,7 +19,7 @@ export default function NotificationsScreen() {
       <FlatList
         data={data}
         keyExtractor={(n) => n.id}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
+        contentContainerStyle={{ ...PAGE, padding: 16, gap: 10 }}
         ListHeaderComponent={data.length > 0 ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button small kind="secondary" title="Mark all as read" onPress={() => void markRead()} disabled={data.every((n) => n.is_read)} style={{ flex: 1 }} />

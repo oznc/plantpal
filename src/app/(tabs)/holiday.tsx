@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { PlantPhoto } from '../../components/plants';
-import { Body, Button, Card, DayField, Field, Label, Muted, Note, Screen, Title, ToggleRow } from '../../components/ui';
+import { Body, Button, Card, DayField, Field, Label, Muted, Note, Screen, Title, ToggleRow, PAGE } from '../../components/ui';
+import { Alert, sharePlan } from '../../lib/dialog';
 import { useHolidayAdvice } from '../../lib/ai';
 import { days, holidayNumbers, isAway } from '../../lib/care';
 import { addDays, daysBetween, formatDay, today } from '../../lib/dates';
@@ -28,7 +29,7 @@ export default function HolidayScreen() {
   const { holiday, past } = data;
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         {!holiday || editing ? <Plan holiday={holiday} onDone={() => setEditing(false)} /> : <Details data={data} holiday={holiday} onEdit={() => setEditing(true)} />}
         {past.length > 0 && !editing && (
           <Card>
@@ -96,7 +97,7 @@ function Details({ data, holiday, onEdit }: { data: Data; holiday: Holiday; onEd
       n.waterings.length > 0 ? `Water on: ${n.waterings.map((d) => formatDay(d, true)).join(', ')}` : 'No water needed while I am away.',
       advice ?? '',
     ].filter(Boolean).join('\n'));
-    void Share.share({ title: 'Plant care plan', message: `${holiday.sitter_name ? `Hi ${holiday.sitter_name}, h` : 'H'}ere is the care plan for my plants from ${formatDay(holiday.start_date)} to ${formatDay(holiday.end_date)}.\n\n${lines.join('\n\n')}${holiday.notes ? `\n\n${holiday.notes}` : ''}` });
+    void sharePlan('Plant care plan', `${holiday.sitter_name ? `Hi ${holiday.sitter_name}, h` : 'H'}ere is the care plan for my plants from ${formatDay(holiday.start_date)} to ${formatDay(holiday.end_date)}.\n\n${lines.join('\n\n')}${holiday.notes ? `\n\n${holiday.notes}` : ''}`);
   };
 
   return (

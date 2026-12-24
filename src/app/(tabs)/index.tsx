@@ -2,17 +2,19 @@ import { router } from 'expo-router';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { PlantRow } from '../../components/plants';
-import { Button, EmptyState, Icon, Muted, Note, Screen, Title } from '../../components/ui';
+import { Button, EmptyState, Icon, Loading, Muted, Note, Screen, Title, PAGE } from '../../components/ui';
 import { isAway } from '../../lib/care';
 import { addDays, formatDay, today } from '../../lib/dates';
 import { useQuery } from '../../lib/events';
 import { currentHoliday, listPlants } from '../../lib/repo';
+import { useFirstSync } from '../../lib/syncProvider';
 import type { Holiday, PlantView } from '../../lib/types';
 
 /** Watering only: feeding shows as a tag on the plants themselves. */
 export default function Today() {
   const { data, loading } = useQuery(async () => ({ plants: await listPlants(), holiday: await currentHoliday() }), [], { plants: [] as PlantView[], holiday: null as Holiday | null });
   const { plants, holiday } = data;
+  const first = useFirstSync();
   const now = today();
   const rest = plants.filter((p) => !p.needs_soil_check);
   const sections = [
@@ -23,7 +25,7 @@ export default function Today() {
   ].filter((s) => s.plants.length > 0);
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ ...PAGE, padding: 16, gap: 12 }}>
         <Muted>{formatDay(now, true)}</Muted>
         {holiday && isAway(holiday, now) && (
           <Note>
@@ -33,7 +35,8 @@ export default function Today() {
             </View>
           </Note>
         )}
-        {!loading && plants.length === 0 && (
+        {!loading && plants.length === 0 && first && <Loading text="Getting your plants…" />}
+        {!loading && plants.length === 0 && !first && (
           <EmptyState icon="sprout" title="You don't have any plants yet" text="Add your first plant and PlantPal works out when it needs water.">
             <Button title="Add a plant" icon="plus" onPress={() => router.push('/plant/new')} style={{ marginTop: 10 }} />
           </EmptyState>

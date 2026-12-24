@@ -1,4 +1,4 @@
-import { File, UploadType } from 'expo-file-system';
+import { uploadJpeg } from './files';
 import { getSecret } from './secrets';
 
 export type PlantMatch = { scientific: string; common: string | null; score: number };
@@ -16,9 +16,8 @@ export async function identifyPlant(uri: string): Promise<IdentifyResult> {
   const key = await getSecret('plantnet_key');
   if (!key) return { ok: false, message: 'Add your free Pl@ntNet key in Settings to identify plants.' };
   try {
-    const r = await new File(uri).upload(
-      `https://my-api.plantnet.org/v2/identify/all?nb-results=3&lang=en&api-key=${encodeURIComponent(key)}`,
-      { httpMethod: 'POST', uploadType: UploadType.MULTIPART, fieldName: 'images', mimeType: 'image/jpeg', parameters: { organs: 'auto' } },
+    const r = await uploadJpeg(
+      `https://my-api.plantnet.org/v2/identify/all?nb-results=3&lang=en&api-key=${encodeURIComponent(key)}`, uri, 'images', { organs: 'auto' },
     );
     if (r.status === 200) {
       const matches = readMatches(r.body);

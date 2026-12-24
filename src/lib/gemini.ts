@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { readBase64 } from './files';
 import { getSecret } from './secrets';
 
 // Google Gemini, called with the user's own free key. The key's Flash models are tried in order (stable before
@@ -47,7 +47,7 @@ export async function askGemini(prompt: string, opts: { temperature: number; jso
   if (!key) return { ok: false, reason: 'no-key' };
   try {
     const parts: unknown[] = [{ text: prompt }];
-    if (opts.photo) parts.push({ inline_data: { mime_type: 'image/jpeg', data: await new File(opts.photo).base64() } });
+    if (opts.photo) parts.push({ inline_data: { mime_type: 'image/jpeg', data: await readBase64(opts.photo) } });
     const body = JSON.stringify({
       contents: [{ role: 'user', parts }],
       generationConfig: { temperature: opts.temperature, ...(opts.json ? { responseMimeType: 'application/json' } : {}) },

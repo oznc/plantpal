@@ -2,12 +2,16 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, ColorValue, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleProp, Switch, Text, TextInput,
-  TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, ColorValue, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleProp, Switch, Text, TextInput,
+  TextInputProps, TextStyle, useWindowDimensions, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { atTime, dayOf, formatDay, today } from '../lib/dates';
 import { useTheme } from '../lib/theme';
+
+/** Keeps pages readable on a wide laptop window: spread this in a page's contentContainerStyle. */
+export const PAGE = { width: '100%', maxWidth: 860, alignSelf: 'center' } as const;
+export const usePageWidth = () => Math.min(useWindowDimensions().width, PAGE.maxWidth);
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -143,7 +147,7 @@ export function Select({
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setOpen(false)} />
-        <View style={{ backgroundColor: colors.card, maxHeight: '70%', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + 8 }}>
+        <View style={{ ...PAGE, backgroundColor: colors.card, maxHeight: '70%', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: insets.bottom + 8 }}>
           <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17, padding: 16 }}>{title ?? placeholder}</Text>
           {searchable && (
             <Field value={q} onChangeText={setQ} placeholder="Search…" autoFocus style={{ marginHorizontal: 16, marginBottom: 8 }} />
@@ -204,6 +208,22 @@ function PickerField({ text, icon, onPress, muted }: { text: string; icon: IconN
   );
 }
 
+/** The browser's own date or time picker, styled like the other fields. */
+function BrowserPicker({ type, value, onChange, min, max }: { type: 'date' | 'time'; value: string; onChange: (v: string) => void; min?: string; max?: string }) {
+  const { colors } = useTheme();
+  return React.createElement('input', {
+    type, value, min, max, 'aria-label': type === 'date' ? 'Date' : 'Time',
+    onChange: (e: { target: { value: string } }) => {
+      const v = e.target.value;
+      if (v && (!min || v >= min) && (!max || v <= max)) onChange(v);
+    },
+    style: {
+      backgroundColor: colors.input, color: colors.text, border: `1px solid ${colors.inputBorder}`, borderRadius: 12, padding: '11px 14px',
+      fontSize: 16, fontFamily: 'inherit', colorScheme: colors.dark ? 'dark' : 'light', width: '100%', boxSizing: 'border-box',
+    },
+  });
+}
+
 /** Picks a calendar day ('YYYY-MM-DD'); null shows the placeholder. */
 export function DayField({ value, onChange, placeholder, min, max }: { value: string | null; onChange: (v: string) => void; placeholder?: string; min?: string; max?: string }) {
   const open = () =>
@@ -214,6 +234,7 @@ export function DayField({ value, onChange, placeholder, min, max }: { value: st
         if (e.type === 'set' && d) onChange(dayOf(d));
       },
     });
+  if (Platform.OS === 'web') return <BrowserPicker type="date" value={value ?? ''} onChange={onChange} min={min} max={max} />;
   return <PickerField text={value ? formatDay(value) : placeholder ?? 'Choose a date'} muted={!value} icon="calendar" onPress={open} />;
 }
 
@@ -226,11 +247,12 @@ export function TimeField({ value, onChange }: Picker) {
         if (e.type === 'set' && d) onChange(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
       },
     });
+  if (Platform.OS === 'web') return <BrowserPicker type="time" value={value} onChange={onChange} />;
   return <PickerField text={value} icon="clock-outline" onPress={open} />;
 }
 
-/** A small set of choices side by side. */
-export function Segments<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: IconName }[]; onChange: (v: T) => void }) {
+/** A small set of choices side by side. With `fill` they share the whole width. */
+export function Segments<T extends string>({ value, options, onChange, fill }: { value: T; options: { value: T; label: string; icon?: IconName }[]; onChange: (v: T) => void; fill?: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderColor: colors.inputBorder, borderWidth: 1, borderRadius: 12, padding: 3, gap: 3 }}>
@@ -243,7 +265,7 @@ export function Segments<T extends string>({ value, options, onChange }: { value
             accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={{ backgroundColor: on ? colors.primary : 'transparent', borderRadius: 9, minHeight: 38, minWidth: 42, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}
+            style={{ ...(fill ? { flex: 1 } : {}), backgroundColor: on ? colors.primary : 'transparent', borderRadius: 9, minHeight: 38, minWidth: 42, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}
           >
             {o.icon ? <Icon name={o.icon} size={20} color={on ? colors.primaryText : colors.text} />
               : <Text style={{ color: on ? colors.primaryText : colors.text, fontWeight: '700', fontSize: 14 }}>{o.label}</Text>}
@@ -279,6 +301,16 @@ export function EmptyState({ icon, title, text, children }: { icon: IconName; ti
       {text ? <Muted style={{ textAlign: 'center' }}>{text}</Muted> : null}
       {children}
     </Card>
+  );
+}
+
+export function Loading({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: 12, paddingVertical: 40 }}>
+      <ActivityIndicator color={colors.link} size="large" />
+      <Muted style={{ fontSize: 15 }}>{text}</Muted>
+    </View>
   );
 }
 

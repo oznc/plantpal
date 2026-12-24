@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, FlatList, View } from 'react-native';
-import { Body, Button, Card, Field, Muted, Screen } from '../components/ui';
+import { FlatList, View } from 'react-native';
+import { Body, Button, Card, Field, Muted, Screen, PAGE } from '../components/ui';
+import { Alert } from '../lib/dialog';
 import { useQuery } from '../lib/events';
 import { addRoom, deleteRoom, listRooms, save } from '../lib/repo';
 import type { Room } from '../lib/types';
@@ -18,7 +19,7 @@ export default function Rooms() {
         data={rooms}
         keyExtractor={(r) => r.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, gap: 10 }}
+        contentContainerStyle={{ ...PAGE, padding: 16, gap: 10 }}
         ListHeaderComponent={
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Field value={name} onChangeText={setName} placeholder="New room" maxLength={50} style={{ flex: 1 }} />

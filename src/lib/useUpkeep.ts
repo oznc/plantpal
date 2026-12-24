@@ -12,6 +12,7 @@ export function useUpkeep(): void {
   const { mode, user } = useAuth();
   useEffect(() => {
     if (mode === 'loading') return;
+    if (mode === 'signed-out') return void updateReminders(); // clears them: there are no plants to show
     let timer: ReturnType<typeof setTimeout> | undefined;
     let day = today();
     const run = async () => {
