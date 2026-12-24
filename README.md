@@ -1,0 +1,40 @@
+# PlantPal
+
+An offline-first Android app that tells you when your house plants need water. It uses the same open-source pieces as Wayspent: Expo / React Native, SQLite on the phone, and optionally Supabase for a backup and other devices.
+
+## How it works
+- **Offline first:** every screen reads and writes the SQLite database on the phone. Photos are files in the app's own folder.
+- **Schedule** (`src/lib/care.ts`): the plant type's interval × pot size × season × position × heater. An interval advised by AI is used instead when there is one. The schedule is calculated when it is shown, so it follows the season by itself.
+- **Reminders** (`src/lib/reminders.ts`): planned on the phone for the next 60 days, one a day at most, so they arrive with the app closed and without internet. They are planned again after every change and pause during a holiday. Watering only.
+- **AI** (`src/lib/ai.ts`, `src/lib/prompts.ts`): care suggestions, a health check from a photo, values for unknown plant types, and advice per plant for a holiday. It uses Google Gemini with your own free key.
+- **Plant recognition** (`src/lib/plantnet.ts`): Pl@ntNet with your own free key.
+
+Both keys are entered in Settings and stored encrypted on the phone. They are not in the code, not in the APK and never synced.
+
+## Optional: Supabase (backup and more devices)
+1. Create a free project at supabase.com.
+2. Run [supabase/schema.sql](supabase/schema.sql) in its SQL editor.
+3. Copy `.env.example` to `.env` and fill in the project URL and the anon public key.
+4. Rebuild the app. Sign in under Settings; the plants on the phone move to your account.
+
+Without `.env` everything works on this phone only.
+
+## Build the APK (Windows)
+The project path must contain only ASCII characters.
+
+```powershell
+$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"
+$env:ANDROID_HOME="C:\Android\sdk"
+$env:GRADLE_USER_HOME="C:\Android\gradle"
+$env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\Android\tmp -Djava.io.tmpdir=C:\Android\tmp"
+npx expo prebuild --platform android --no-install
+cd android; .\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. It is signed with the debug key, which is fine for your own phones. Google Play needs a real upload key.
+
+## Tests
+```powershell
+npx tsc --noEmit
+npm test
+```

@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "PlantPal",
+    "slug": "plantpal",
+    "scheme": "plantpal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.oznc.plantpal",
+      "versionCode": 1,
+      "allowBackup": false,
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "backgroundImage": "./assets/adaptive-background.png", "monochromeImage": "./assets/adaptive-monochrome.png", "backgroundColor": "#8FD9DE" },
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      ["expo-image-picker", { "cameraPermission": "PlantPal uses the camera to take photos of your plants.", "microphonePermission": false }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#0F766E" }]
+    ]
+  }
+}

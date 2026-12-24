@@ -1,0 +1,128 @@
+import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert, Linking, ScrollView, ToastAndroid, View } from 'react-native';
+import { SyncChip } from '../../components/SyncChip';
+import { Body, Button, Card, Field, Label, LinkRow, Muted, Screen, Segments, Select, Title, ToggleRow, TimeField } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { forgetModels } from '../../lib/gemini';
+import { allowReminders } from '../../lib/reminders';
+import { SecretName, setSecret, useHasSecret } from '../../lib/secrets';
+import type { Settings } from '../../lib/settings';
+import { supabaseConfigured } from '../../lib/supabase';
+import { useSync } from '../../lib/syncProvider';
+import { useTheme } from '../../lib/theme';
+
+export default function SettingsScreen() {
+  const { settings, update } = useTheme();
+  const { mode, user, signOut } = useAuth();
+  const { status, sync } = useSync();
+
+  const setReminders = async (on: boolean) => {
+    if (on && !(await allowReminders())) {
+      Alert.alert('Notifications are blocked', 'Allow notifications for PlantPal in the phone settings to get reminders.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open settings', onPress: () => void Linking.openSettings() }]);
+      return;
+    }
+    update({ reminders: on });
+  };
+  const confirmSignOut = () =>
+    Alert.alert('Sign out?', `Your plants stay in your account and come back when you sign in again.${status.pending > 0 ? `\n\n${status.pending} change(s) are not synced yet. They stay on this phone until you sign in again.` : ''}`, [
+      { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+    ]);
+
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <Card>
+          <Title>Display</Title>
+          <Select
+            value={settings.theme}
+            title="Theme"
+            onChange={(v) => update({ theme: (v as Settings['theme']) ?? 'system' })}
+            options={[{ value: 'system', label: 'Theme: same as phone' }, { value: 'light', label: 'Theme: light' }, { value: 'dark', label: 'Theme: dark' }]}
+          />
+        </Card>
+
+        <Card>
+          <Title>Reminders</Title>
+          <ToggleRow label="Watering reminders" hint="One notification on days when a plant needs water, also when PlantPal is closed." value={settings.reminders} onChange={(v) => void setReminders(v)} />
+          {settings.reminders && (
+            <>
+              <Label>Time</Label>
+              <TimeField value={settings.reminderTime} onChange={(reminderTime) => update({ reminderTime })} />
+            </>
+          )}
+        </Card>
+
+        <Card>
+          <Title>Season</Title>
+          <Segments value={settings.hemisphere} onChange={(hemisphere) => update({ hemisphere })} options={[{ value: 'north', label: 'Northern half' }, { value: 'south', label: 'Southern half' }]} />
+          <Muted style={{ marginTop: 8 }}>The half of the world you live in, so care matches your season.</Muted>
+        </Card>
+
+        <Card style={{ paddingVertical: 8 }}>
+          <LinkRow icon="floor-plan" label="Rooms" onPress={() => router.push('/rooms')} />
+          <LinkRow icon="flower-tulip-outline" label="Plant types" onPress={() => router.push('/types')} />
+        </Card>
+
+        <Card>
+          <Title>AI and plant recognition</Title>
+          <Muted>Both work with your own free key. Keys are stored encrypted on this phone and are never synced.</Muted>
+          <KeyField name="gemini_key" label="Google Gemini: care suggestions and health check" url="https://aistudio.google.com/apikey" onSaved={forgetModels} />
+          <KeyField name="plantnet_key" label="Pl@ntNet: identify a plant from a photo" url="https://my.plantnet.org/" />
+          <ToggleRow label="Allow photo identification" hint="Photos are sent to Pl@ntNet only when you tap Identify plant." value={settings.photoConsent} onChange={(photoConsent) => update({ photoConsent })} />
+          <Muted>Care suggestions send plant names, rooms and care dates to Google. The health check also sends the plant's photo.</Muted>
+        </Card>
+
+        <Card>
+          <Title>Account and sync</Title>
+          {mode === 'signed-in' ? (
+            <>
+              <Body>{user.email}</Body>
+              <View style={{ marginTop: 8 }}><SyncChip /></View>
+              {status.error && <Muted style={{ marginTop: 6 }}>Last error: {status.error}</Muted>}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+                <Button small kind="secondary" title="Sync now" onPress={() => void sync()} style={{ flex: 1 }} />
+                <Button small kind="danger" title="Sign out" onPress={confirmSignOut} style={{ flex: 1 }} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Muted>{supabaseConfigured ? 'Your plants are on this phone only. Sign in to back them up and use them on another phone.' : 'Your plants are on this phone only. This version has no sync server.'}</Muted>
+              {supabaseConfigured && <Button small title="Sign in or create an account" onPress={() => router.push('/login')} style={{ marginTop: 12 }} />}
+            </>
+          )}
+        </Card>
+        <Muted style={{ textAlign: 'center' }}>PlantPal 1.0</Muted>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function KeyField({ name, label, url, onSaved }: { name: SecretName; label: string; url: string; onSaved?: () => void }) {
+  const has = useHasSecret(name);
+  const [value, setValue] = useState('');
+  const store = (v: string) => void setSecret(name, v).then(() => {
+    setValue('');
+    onSaved?.();
+    ToastAndroid.show(v ? 'Key saved' : 'Key removed', ToastAndroid.SHORT);
+  }, () => Alert.alert("Couldn't save the key", 'Please try again.'));
+  return (
+    <View>
+      <Label>{label}</Label>
+      {has ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Body style={{ flex: 1 }}>Key saved ✓</Body>
+          <Button small kind="ghost" title="Remove" accessibilityLabel={`Remove key: ${label}`} onPress={() => store('')} />
+        </View>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Field value={value} onChangeText={setValue} placeholder="Paste your key" secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" style={{ flex: 1 }} />
+            <Button small title="Save" disabled={!value.trim()} onPress={() => store(value)} />
+          </View>
+          <Button small kind="ghost" title="Get a free key" onPress={() => void Linking.openURL(url)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
+        </>
+      )}
+    </View>
+  );
+}
