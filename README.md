@@ -28,6 +28,8 @@ $env:ANDROID_HOME="C:\Android\sdk"
 $env:GRADLE_USER_HOME="C:\Android\gradle"
 $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\Android\tmp -Djava.io.tmpdir=C:\Android\tmp"
 npx expo prebuild --platform android --no-install
+# Windows: CMake 3.31 or newer handles paths over 260 characters (3.22 fails with "Filename longer than 260 characters")
+"sdk.dir=C\:\\Android\\sdk`ncmake.dir=C\:\\Android\\sdk\\cmake\\3.31.6" | Set-Content android\local.properties -Encoding ascii
 cd android; .\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 

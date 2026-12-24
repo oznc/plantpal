@@ -55,8 +55,8 @@ export function confirmCare(plant: { id: string; name: string }, kind: 'watered'
 
 const open = (p: PlantView) => router.push(`/plant/${p.id}`);
 
-/** A wide card with a photo, tags and, on Today, the care buttons. */
-export function PlantRow({ plant, actions }: { plant: PlantView; actions?: boolean }) {
+/** A wide card with a photo and tags. Today is about watering only, so it hides the feeding tag and can show care buttons. */
+export function PlantRow({ plant, today: onToday, actions }: { plant: PlantView; today?: boolean; actions?: boolean }) {
   return (
     <Card style={{ padding: 12, gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={plant.name} onPress={() => open(plant)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -66,7 +66,7 @@ export function PlantRow({ plant, actions }: { plant: PlantView; actions?: boole
           <Muted numberOfLines={1}>{[plant.type.name, plant.room].filter(Boolean).join(' · ')}</Muted>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <WaterTag plant={plant} />
-            <FeedTag plant={plant} />
+            {!onToday && <FeedTag plant={plant} />}
           </View>
         </View>
       </Pressable>

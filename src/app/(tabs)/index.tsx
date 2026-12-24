@@ -44,7 +44,7 @@ export default function Today() {
         {sections.map((s) => (
           <View key={s.title} style={{ gap: 10 }}>
             <Title style={{ marginBottom: 0, marginTop: 6 }}>{s.title}</Title>
-            {s.plants.map((p) => <PlantRow key={p.id} plant={p} actions={s.title !== 'Coming up this week'} />)}
+            {s.plants.map((p) => <PlantRow key={p.id} plant={p} today actions={s.title !== 'Coming up this week'} />)}
           </View>
         ))}
       </ScrollView>

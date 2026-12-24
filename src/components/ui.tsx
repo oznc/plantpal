@@ -102,7 +102,8 @@ export function Field(props: TextInputProps & { big?: boolean }) {
   );
 }
 
-export type Option = { value: string; label: string; hint?: string };
+/** `always` keeps an option visible whatever is searched for. */
+export type Option = { value: string; label: string; hint?: string; always?: boolean };
 
 export function Select({
   value, options, onChange, placeholder = 'Choose…', title, searchable, allowEmpty, style,
@@ -121,7 +122,7 @@ export function Select({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const current = options.find((o) => o.value === value);
-  const filtered = q ? options.filter((o) => `${o.label} ${o.hint ?? ''}`.toLowerCase().includes(q.toLowerCase())) : options;
+  const filtered = q ? options.filter((o) => o.always || `${o.label} ${o.hint ?? ''}`.toLowerCase().includes(q.toLowerCase())) : options;
   return (
     <>
       <Pressable

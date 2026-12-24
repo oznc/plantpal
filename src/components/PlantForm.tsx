@@ -151,7 +151,7 @@ export function PlantForm({ plant }: { plant?: Plant }) {
                 if (v === NOT_LISTED) router.push({ pathname: '/type/[id]', params: { id: 'new', pick: '1' } });
                 else set({ type_id: v });
               }}
-              options={[...types.map((t) => ({ value: t.id, label: t.name, hint: t.source === 'builtin' ? undefined : 'Yours' })), { value: NOT_LISTED, label: "My plant isn't listed…" }]}
+              options={[...types.map((t) => ({ value: t.id, label: t.name, hint: t.source === 'builtin' ? undefined : 'Yours' })), { value: NOT_LISTED, label: "My plant isn't listed…", always: true }]}
             />
             {problem(missing.type, 'Please choose a plant type.')}
             <Label>Pot size</Label>

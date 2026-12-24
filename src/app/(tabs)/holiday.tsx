@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
@@ -85,6 +86,7 @@ function Details({ data, holiday, onEdit }: { data: Data; holiday: Holiday; onEd
     { title: 'At risk', hint: "These can't wait until you're back.", items: plants.filter((x) => x.n.atRisk) },
     { title: 'Safe', hint: 'Fine until you return, if you water them before you go.', items: plants.filter((x) => !x.n.atRisk) },
   ].filter((g) => g.items.length > 0);
+  const needsKey = problem === 'no-key' || problem === 'bad-key';
   const ready = plants.filter((x) => x.advice).length;
   const length = daysBetween(holiday.start_date, holiday.end_date) + 1;
 
@@ -123,7 +125,9 @@ function Details({ data, holiday, onEdit }: { data: Data; holiday: Holiday; onEd
           <Muted>
             {problem && problem !== 'busy' ? AI_MESSAGES[problem] : `Preparing AI suggestions: ${ready} of ${plants.length} plants ready.${problem === 'busy' ? ' The AI needs a short break and then goes on.' : ''}`}
           </Muted>
-          {problem && !running && <Button small kind="ghost" title="Try again" onPress={retry} style={{ alignSelf: 'flex-start' }} />}
+          {problem && !running && (
+            <Button small kind="ghost" title={needsKey ? 'Open settings' : 'Try again'} onPress={needsKey ? () => router.navigate('/settings') : retry} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
+          )}
         </Note>
       )}
       {groups.map((g) => (

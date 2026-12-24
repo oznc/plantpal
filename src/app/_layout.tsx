@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Muted, Screen } from '../components/ui';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { getDb } from '../lib/db';
@@ -14,6 +14,7 @@ import { useUpkeep } from '../lib/useUpkeep';
 function Navigator() {
   const { colors } = useTheme();
   const { mode } = useAuth();
+  const insets = useSafeAreaInsets();
   useUpkeep();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.bg);
@@ -35,11 +36,11 @@ function Navigator() {
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.link,
             headerTitleStyle: { color: colors.text, fontWeight: '700' },
-            contentStyle: { backgroundColor: colors.bg },
+            contentStyle: { backgroundColor: colors.bg, paddingBottom: insets.bottom },
             headerShadowVisible: false,
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PlantPal' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PlantPal', contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
           <Stack.Screen name="plant/new" options={{ title: 'New plant' }} />
           <Stack.Screen name="plant/[id]/index" options={{ title: '' }} />
